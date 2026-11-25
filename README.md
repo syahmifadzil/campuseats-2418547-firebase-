@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CampusEats: Week 5 starter (BICS 3301)
 
 The end-of-Week-5 CampusEats app: everything from Weeks 1–4 (custom hooks, cart context,
@@ -21,3 +22,6 @@ Follow Step 3 of the "Choose your route" guide. In short:
 - M1 and Weeks 1–4: your own work at your own tags. Unchanged.
 - Firebase marks count from Week 6, for everyone. The starter itself earns and loses no marks.
 - Students who did Lab 5 themselves (their own `week-5` tag with working login) get a bonus mark.
+=======
+# campuseats-2418547-firebase-
+>>>>>>> 7a33c8d74c22ef88fb041fbebb6cadc6210c6277
