@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 const MAHALLAHS = ['Ali', 'Aminah', 'Faruq', 'Asiah', 'Bilal', 'Hafsa', 'Uthman', 'Zubair']
+const NOTE_MAX = 200 // ADDED: maximum characters allowed in the note
 
 // Validation lives in a plain function so it is easy to test and to read.
 function validate(values) {
@@ -12,16 +13,17 @@ function validate(values) {
   } else if (values.pickupTime < '07:00' || values.pickupTime > '22:00') {
     errors.pickupTime = 'Pickup must be between 7:00 am and 10:00 pm.'
   }
+  // ADDED: the note is optional, but it cannot be too long
+  if (values.note.length > NOTE_MAX) {
+    errors.note = `Note must be ${NOTE_MAX} characters or fewer.`
+  }
   return errors
 }
 
 // A CONTROLLED form: every input's value comes from state, and every change updates state.
-function CheckoutForm({ defaultName = '', onPlaceOrder }) {
-  const [values, setValues] = useState({
-  name: defaultName,
-  mahallah: '',
-  pickupTime: ''
-})
+function CheckoutForm({ onPlaceOrder }) {
+  // CHANGED: added note: '' to the initial values
+  const [values, setValues] = useState({ name: '', mahallah: '', pickupTime: '', note: '' })
   const [errors, setErrors] = useState({})
 
   function handleChange(event) {
@@ -34,7 +36,8 @@ function CheckoutForm({ defaultName = '', onPlaceOrder }) {
     const found = validate(values)
     setErrors(found)
     if (Object.keys(found).length === 0) {
-      onPlaceOrder(values)
+      // CHANGED: trim the note so empty spaces are not saved
+      onPlaceOrder({ ...values, note: values.note.trim() })
     }
   }
 
@@ -58,6 +61,19 @@ function CheckoutForm({ defaultName = '', onPlaceOrder }) {
       <label htmlFor="pickupTime">Pickup time</label>
       <input id="pickupTime" name="pickupTime" type="time" value={values.pickupTime} onChange={handleChange} />
       {errors.pickupTime && <p className="field-error">{errors.pickupTime}</p>}
+
+      {/* ADDED: optional note for the order */}
+      <label htmlFor="note">Note for your order (optional)</label>
+      <textarea
+        id="note"
+        name="note"
+        rows={3}
+        placeholder="e.g. No chilli, extra sambal, less sugar"
+        value={values.note}
+        onChange={handleChange}
+      />
+      <p className="muted">{values.note.length}/{NOTE_MAX}</p>
+      {errors.note && <p className="field-error">{errors.note}</p>}
 
       <button type="submit" className="btn">Place order</button>
     </form>

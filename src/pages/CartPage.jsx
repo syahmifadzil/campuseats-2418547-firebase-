@@ -8,21 +8,18 @@ import CartItem from '../components/CartItem.jsx'
 import CheckoutForm from '../components/CheckoutForm.jsx'
 
 function CartPage() {
-  const { cart, total, changeQty, removeFromCart, clearCart } = useCart()
+  const { cart, total, changeQty, changeNote, removeFromCart, placeOrder } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState('')
 
   async function handlePlaceOrder(details) {
-    setError('')
-
     try {
-      // TODO 4: await placeOrders(user, cart, details), then clearCart(), then navigate('/orders')
-      await placeOrders(user, cart, details)
-      clearCart()
-      navigate('/orders')
-    } catch (err) {
-      setError(`Could not place the order: ${err.message}`)
+      await placeOrder(details) // wait until Firestore has saved the order
+      navigate('/orders') // move to another page from code, not from a click on a link
+    } catch (error) {
+      console.error(error)
+      alert('Could not place your order. Please try again.')
     }
   }
 
@@ -55,6 +52,7 @@ function CartPage() {
                 key={line.item.id}
                 line={line}
                 onChangeQty={changeQty}
+                onChangeNote={changeNote}
                 onRemove={removeFromCart}
               />
             ))}

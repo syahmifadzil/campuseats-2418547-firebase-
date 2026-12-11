@@ -87,7 +87,10 @@ button.card:hover { border-color: var(--green-light); }
 .cart-total { text-align: right; font-size: 1.15rem; font-weight: 700; margin: 1rem 0 0; }
 .form { display: flex; flex-direction: column; gap: 0.35rem; }
 .form label { font-weight: 600; font-size: 0.9rem; margin-top: 0.5rem; }
-.form input, .form select { padding: 0.5rem; border: 1px solid #c5cbd3; border-radius: 8px; font: inherit; }
+
+.form input, .form select, .form textarea { padding: 0.5rem; border: 1px solid #c5cbd3; border-radius: 8px; font: inherit; }
+.form textarea { resize: vertical; }
+
 .form .btn { margin-top: 1rem; }
 .field-error { color: #b3261e; font-size: 0.85rem; margin: 0; }
 .error { border-left: 4px solid #b3261e; }
@@ -120,3 +123,10 @@ wrap; }
  align-items: center; margin-top: 0.6rem; }
 .order-actions input { width: auto; }
 .btn-small { padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+
+.order-note { margin: 0.2rem 0; font-size: 0.9rem; font-style: italic; }
+
+/* Per-item notes */
+.item-note { grid-column: 1 / -1; padding: 0.45rem; border: 1px solid #c5cbd3; border-radius: 8px; font: inherit; font-size: 0.9rem; }
+.order-items { margin: 0.3rem 0; padding-left: 1.2rem; }
+.order-note { color: var(--muted); font-style: italic; }
