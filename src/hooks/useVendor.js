@@ -1,22 +1,63 @@
+
 import { useEffect, useState } from 'react'
 import { subscribeToVendor, subscribeToMenu } from '../services/vendors.js'
-// One vendor plus its menu, both live. Two listeners, so two cleanups.
-export function useVendor(vendorId) {
- const [vendor, setVendor] = useState(undefined) // undefined = loading, null = not 
-found
- const [menu, setMenu] = useState([])
- const [error, setError] = useState(null)
- useEffect(() => {
- const stopVendor = subscribeToVendor(vendorId, setVendor, (err) => 
-setError(err.message))
- const stopMenu = subscribeToMenu(vendorId, setMenu, (err) => 
-setError(err.message))
- // TODO 2: return ONE cleanup function that calls stopVendor() and stopMenu()
- // Hint: return () => { ... }
-    return () => {
-      stopVendor()
-      stopMenu()
+
+export function useVendor(id) {
+  const [vendor, setVendor] = useState(null)
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    setLoading(true)
+    setError(null)
+    setVendor(null)
+    setItems([])
+
+    if (!id) {
+      setLoading(false)
+      return
     }
- }, [vendorId])
- return { vendor, menu, loading: vendor === undefined && !error, error }
+
+    let vendorLoaded = false
+    let menuLoaded = false
+
+    function checkLoading() {
+      if (vendorLoaded && menuLoaded) {
+        setLoading(false)
+      }
+    }
+
+    const handleError = (err) => {
+      setError(err.message)
+      setLoading(false)
+    }
+
+    const unsubscribeVendor = subscribeToVendor(
+      id,
+      (data) => {
+        setVendor(data)
+        vendorLoaded = true
+        checkLoading()
+      },
+      handleError,
+    )
+
+    const unsubscribeMenu = subscribeToMenu(
+      id,
+      (data) => {
+        setItems(data)
+        menuLoaded = true
+        checkLoading()
+      },
+      handleError,
+    )
+
+    return () => {
+      unsubscribeVendor()
+      unsubscribeMenu()
+    }
+  }, [id])
+
+  return { vendor, items, loading, error }
 }

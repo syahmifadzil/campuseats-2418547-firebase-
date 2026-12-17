@@ -1,12 +1,14 @@
+
 import { useEffect, useState } from 'react'
-import { addDoc, collection, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import { useAuth } from '../hooks/useAuth.js'
-import { db } from '../firebase.js'
+import {
+  placeOrders,
+  subscribeToMyOrders,
+} from '../services/orders.js'
 
-// CartProvider owns the cart and the orders, and shares them with every component below it.
-// The cart is a draft, so it stays in localStorage. Orders live in Firestore.
+// CartProvider owns the cart and shares orders with components.
 export function CartProvider({ children }) {
   const { user } = useAuth()
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
@@ -14,80 +16,110 @@ export function CartProvider({ children }) {
 
   const uid = user?.uid
 
-  // Live listener: re-runs whenever the signed-in user changes, and updates `orders`
-  // every time the orders collection changes (including edits made in the console).
+  // Live Firestore listener for the signed-in user's orders.
   useEffect(() => {
     if (!uid) {
       setOrders([])
       return undefined
     }
-    const q = query(collection(db, 'orders'), where('userId', '==', uid))
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({
-          id: d.id,
-          ...d.data({ serverTimestamps: 'estimate' }),
-        }))
-        // newest first (sorted here, so no Firestore index is needed)
-        list.sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))
-        setOrders(list)
-      },
+
+    const unsubscribe = subscribeToMyOrders(
+      uid,
+      (data) => setOrders(data),
       (error) => console.error('Orders listener failed:', error),
     )
+
     return unsubscribe
   }, [uid])
 
   function addToCart(item) {
     setCart((prev) => {
-      const existing = prev.find((line) => line.item.id === item.id)
+      const existing = prev.find(
+        (line) => line.item.id === item.id
+      )
+
       if (existing) {
-        return prev.map((line) => (line.item.id === item.id ? { ...line, qty: line.qty + 1 } : line))
+        return prev.map((line) =>
+          line.item.id === item.id
+            ? { ...line, qty: line.qty + 1 }
+            : line
+        )
       }
-      return [...prev, { item, qty: 1, note: '' }] // CHANGED: every new line starts with an empty note
+
+      return [...prev, { item, qty: 1, note: '' }]
     })
   }
 
   function changeQty(itemId, delta) {
     setCart((prev) =>
       prev
-        .map((line) => (line.item.id === itemId ? { ...line, qty: line.qty + delta } : line))
-        .filter((line) => line.qty > 0),
+        .map((line) =>
+          line.item.id === itemId
+            ? { ...line, qty: line.qty + delta }
+            : line
+        )
+        .filter((line) => line.qty > 0)
     )
   }
 
-  // ADDED: update the note of one cart line
+  // Update the note belonging to one cart item.
   function changeNote(itemId, note) {
-    setCart((prev) => prev.map((line) => (line.item.id === itemId ? { ...line, note } : line)))
+    setCart((prev) =>
+      prev.map((line) =>
+        line.item.id === itemId
+          ? { ...line, note }
+          : line
+      )
+    )
   }
 
   function removeFromCart(itemId) {
-    setCart((prev) => prev.filter((line) => line.item.id !== itemId))
+    setCart((prev) =>
+      prev.filter((line) => line.item.id !== itemId)
+    )
   }
 
-  const count = cart.reduce((sum, line) => sum + line.qty, 0)
-  const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0)
+  const count = cart.reduce(
+    (sum, line) => sum + line.qty,
+    0
+  )
 
-  // CHANGED: saves to Firestore instead of localStorage. Each item carries its own note.
+  const total = cart.reduce(
+    (sum, line) => sum + line.item.price * line.qty,
+    0
+  )
+
+  // Save orders through the Firestore service.
   async function placeOrder(details) {
-    if (!uid) throw new Error('You must be logged in to place an order.')
-    const items = cart.map((line) => ({
-      id: line.item.id,
-      name: line.item.name,
-      price: line.item.price,
-      qty: line.qty,
-      note: (line.note ?? '').trim(),
-    }))
-    await addDoc(collection(db, 'orders'), {
-      userId: uid,
-      ...details,
-      items,
-      total,
-      createdAt: serverTimestamp(),
-    })
+    if (!user) {
+      throw new Error('You must be logged in to place an order.')
+    }
+
+    if (cart.length === 0) {
+      throw new Error('Your cart is empty.')
+    }
+
+    await placeOrders(user, cart, details)
+
+    // Clear the cart only after Firestore successfully saves.
     setCart([])
   }
 
-  const value = { cart, orders, count, total, addToCart, changeQty, changeNote, removeFromCart, placeOrder }
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+  const value = {
+    cart,
+    orders,
+    count,
+    total,
+    addToCart,
+    changeQty,
+    changeNote,
+    removeFromCart,
+    placeOrder,
+  }
+
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+    </CartContext.Provider>
+  )
 }
