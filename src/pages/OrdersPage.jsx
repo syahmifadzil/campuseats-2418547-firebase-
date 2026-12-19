@@ -51,5 +51,4 @@ function OrdersPage() {
     </section>
   )
 }
-
 export default OrdersPage
