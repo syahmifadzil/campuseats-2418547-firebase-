@@ -1,5 +1,4 @@
 
-import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useCart } from '../hooks/useCart.js'
 import { useAuth } from '../hooks/useAuth.js'
@@ -7,15 +6,14 @@ import CartItem from '../components/CartItem.jsx'
 import CheckoutForm from '../components/CheckoutForm.jsx'
 
 function CartPage() {
-  const { cart, total, changeQty, changeNote, removeFromCart, placeOrder } = useCart()
+  const { cart, total, changeQty, removeFromCart, placeOrder } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [error, setError] = useState('')
 
   async function handlePlaceOrder(details) {
     try {
-      await placeOrder(details) // wait until Firestore has saved the order
-      navigate('/orders') // move to another page from code, not from a click on a link
+      await placeOrder(details)
+      navigate('/orders')
     } catch (error) {
       console.error(error)
       alert('Could not place your order. Please try again.')
@@ -37,12 +35,6 @@ function CartPage() {
     <section>
       <h2 className="section-title">Your cart</h2>
 
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-
       <div className="cart-layout">
         <div className="card">
           <ul className="cart-list">
@@ -51,7 +43,6 @@ function CartPage() {
                 key={line.item.id}
                 line={line}
                 onChangeQty={changeQty}
-                onChangeNote={changeNote}
                 onRemove={removeFromCart}
               />
             ))}
@@ -70,5 +61,4 @@ function CartPage() {
     </section>
   )
 }
-
 export default CartPage

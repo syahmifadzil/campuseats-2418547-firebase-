@@ -59,5 +59,15 @@ export function useVendor(id) {
     }
   }, [id])
 
-  return { vendor, items, loading, error }
+  return {
+  vendor,
+  items: items.map((item) => ({
+    ...item,
+    vendorId: id,
+    vendorName: vendor?.name ?? '',
+    vendorOwnerUid: vendor?.ownerUid ?? null,
+  })),
+  loading,
+  error,
+}
 }

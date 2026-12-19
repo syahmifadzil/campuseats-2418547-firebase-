@@ -1,14 +1,10 @@
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 import { useAuth } from '../hooks/useAuth.js'
-import {
-  placeOrders,
-  subscribeToMyOrders,
-} from '../services/orders.js'
+import { placeOrders, subscribeToMyOrders } from '../services/orders.js'
 
-// CartProvider owns the cart and shares orders with components.
 export function CartProvider({ children }) {
   const { user } = useAuth()
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
@@ -32,7 +28,8 @@ export function CartProvider({ children }) {
     return unsubscribe
   }, [uid])
 
-  function addToCart(item) {
+  // Add item to cart with an optional note from the vendor menu.
+  const addToCart = useCallback((item, note = '') => {
     setCart((prev) => {
       const existing = prev.find(
         (line) => line.item.id === item.id
@@ -41,16 +38,28 @@ export function CartProvider({ children }) {
       if (existing) {
         return prev.map((line) =>
           line.item.id === item.id
-            ? { ...line, qty: line.qty + 1 }
+            ? {
+                ...line,
+                qty: line.qty + 1,
+                note: note.trim() || line.note || ''
+              }
             : line
         )
       }
 
-      return [...prev, { item, qty: 1, note: '' }]
+      return [
+        ...prev,
+        {
+          item,
+          qty: 1,
+          note: note.trim()
+        }
+      ]
     })
-  }
+  }, [setCart])
 
-  function changeQty(itemId, delta) {
+  // Change item quantity.
+  const changeQty = useCallback((itemId, delta) => {
     setCart((prev) =>
       prev
         .map((line) =>
@@ -60,37 +69,22 @@ export function CartProvider({ children }) {
         )
         .filter((line) => line.qty > 0)
     )
-  }
+  }, [setCart])
 
-  // Update the note belonging to one cart item.
-  function changeNote(itemId, note) {
-    setCart((prev) =>
-      prev.map((line) =>
-        line.item.id === itemId
-          ? { ...line, note }
-          : line
-      )
-    )
-  }
-
-  function removeFromCart(itemId) {
+  // Remove item from cart.
+  const removeFromCart = useCallback((itemId) => {
     setCart((prev) =>
       prev.filter((line) => line.item.id !== itemId)
     )
-  }
+  }, [setCart])
 
-  const count = cart.reduce(
-    (sum, line) => sum + line.qty,
-    0
-  )
+  // Clear entire cart.
+  const clearCart = useCallback(() => {
+    setCart([])
+  }, [setCart])
 
-  const total = cart.reduce(
-    (sum, line) => sum + line.item.price * line.qty,
-    0
-  )
-
-  // Save orders through the Firestore service.
-  async function placeOrder(details) {
+  // Place order in Firestore.
+  const placeOrder = useCallback(async (details) => {
     if (!user) {
       throw new Error('You must be logged in to place an order.')
     }
@@ -99,23 +93,53 @@ export function CartProvider({ children }) {
       throw new Error('Your cart is empty.')
     }
 
+//temporary
+console.log('CART BEFORE ORDER:', cart)
+
+cart.forEach((line) => {
+  console.log('ITEM:', line.item.name)
+  console.log('VENDOR ID:', line.item.vendorId)
+  console.log('VENDOR NAME:', line.item.vendorName)
+})
+
     await placeOrders(user, cart, details)
 
-    // Clear the cart only after Firestore successfully saves.
+    // Clear cart only after successful order creation.
     setCart([])
-  }
+  }, [user, cart, setCart])
 
-  const value = {
+  // Calculate cart information.
+  const value = useMemo(() => {
+    const count = cart.reduce(
+      (sum, line) => sum + line.qty,
+      0
+    )
+
+    const total = cart.reduce(
+      (sum, line) => sum + line.item.price * line.qty,
+      0
+    )
+
+    return {
+      cart,
+      orders,
+      count,
+      total,
+      addToCart,
+      changeQty,
+      removeFromCart,
+      clearCart,
+      placeOrder,
+    }
+  }, [
     cart,
     orders,
-    count,
-    total,
     addToCart,
     changeQty,
-    changeNote,
     removeFromCart,
+    clearCart,
     placeOrder,
-  }
+  ])
 
   return (
     <CartContext.Provider value={value}>

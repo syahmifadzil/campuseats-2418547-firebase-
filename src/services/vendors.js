@@ -2,11 +2,11 @@ import { collection, doc, onSnapshot, query, where, addDoc, setDoc, updateDoc, d
 import { db } from '../firebase.js'
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }))
 // Students only see approved stalls (and the rules only allow that query).
-export function subscribeToVendors(onData, onError) {
- // TODO 2: const q = query(collection(db, 'vendors'), where(...)) approved must be true
- const q = query(collection(db, 'vendors'), where('approved', '==', true))
- return onSnapshot(q, (s) => onData(list(s)), onError)
-}
+// export function subscribeToVendors(onData, onError) {
+//  // TODO 2: const q = query(collection(db, 'vendors'), where(...)) approved must be true
+//  const q = query(collection(db, 'vendors'), where('approved', '==', true))
+//  return onSnapshot(q, (s) => onData(list(s)), onError)
+// }
 export function subscribeToMyVendor(uid, onData, onError) {
  const q = query(collection(db, 'vendors'), where('ownerUid', '==', uid))
  return onSnapshot(q, (s) => onData(list(s)[0] ?? null), onError)
@@ -68,15 +68,25 @@ export async function seedDemoData(vendors) {
 }
 
 
+
 export function subscribeToMenu(vendorId, onData, onError) {
   const q = collection(db, 'vendors', vendorId, 'menu')
 
   return onSnapshot(
     q,
-    (s) => onData(list(s)),
+    (s) => {
+      const items = s.docs.map((d) => ({
+        ...d.data(),
+        id: d.id,
+        vendorId,
+      }))
+
+      onData(items)
+    },
     onError
   )
 }
+
 
 
 export function subscribeToVendor(vendorId, onData, onError) {
@@ -92,5 +102,26 @@ export function subscribeToVendor(vendorId, onData, onError) {
       )
     },
     onError
+  )
+}
+
+
+export function subscribeToVendors(onData, onError) {
+  const q = query(
+    collection(db, 'vendors'),
+    where('approved', '==', true)
+  )
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      console.log('APPROVED VENDORS FOUND:', snapshot.size)
+      console.log('VENDOR DATA:', list(snapshot))
+      onData(list(snapshot))
+    },
+    (error) => {
+      console.error('VENDOR ERROR:', error)
+      onError?.(error)
+    }
   )
 }

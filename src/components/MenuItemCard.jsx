@@ -1,8 +1,13 @@
 
-import { useState } from 'react'
+import { useState, memo } from 'react'
 
 function MenuItemCard({ item, onAdd }) {
   const [note, setNote] = useState('')
+
+  const handleAdd = () => {
+    onAdd(item, note.trim())
+    setNote('')
+  }
 
   return (
     <article className="card menu-card">
@@ -20,19 +25,17 @@ function MenuItemCard({ item, onAdd }) {
         placeholder="Add a note (optional)"
         value={note}
         onChange={(e) => setNote(e.target.value)}
+        disabled={!item.available}
       />
 
       <button
         className="btn"
         disabled={!item.available}
-        onClick={() => {
-          onAdd(item, note.trim())
-          setNote('')
-        }}
+        onClick={handleAdd}
       >
         {item.available ? 'Add to cart' : 'Sold out'}
       </button>
     </article>
   )
 }
-export default MenuItemCard
+export default memo(MenuItemCard)
